@@ -1,0 +1,56 @@
+name: Publish
+
+# Rebuilds the repository from the latest pm and desktop app releases. Both
+# repos start this after a release. It is safe to run by hand at any time.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: publish
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Download the latest releases
+        run: |
+          gh release download -R apms-org/cli --pattern 'apm-v*-linux_*.tar.gz' --dir in
+          gh release download -R apms-org/gui --pattern 'APM-*-linux-*.deb' --dir in
+
+      - name: Build and sign
+        env:
+          APT_GPG_KEY: ${{ secrets.APT_GPG_KEY }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y apt-utils
+          base64 -d <<< "$APT_GPG_KEY" | gpg --batch --import
+          ./build.sh in out
+
+      - name: Install in clean Debian and Ubuntu
+        run: |
+          for image in debian:stable ubuntu:latest; do
+            docker run --rm -v "$PWD:/repo:ro" "$image" /repo/test.sh file:///repo/out /repo/out/apm.asc pm apm-desktop
+          done
+
+      # Packages go up before the index that lists them, and old ones are
+      # removed after it, so apt never sees an index with missing files.
+      - name: Upload
+        run: |
+          gh release view stable > /dev/null 2>&1 ||
+            gh release create stable --title "APM apt repository" --notes "The files apt reads. To install, see the [README](https://github.com/$GITHUB_REPOSITORY#readme)."
+
+          published=$(gh release view stable --json assets --jq '.assets[].digest')
+          for deb in out/*.deb; do
+            grep -q "$(sha256sum "$deb" | cut -d' ' -f1)" <<< "$published" || gh release upload stable "$deb" --clobber
+          done
+          gh release upload stable out/Packages out/Packages.gz out/Release out/Release.gpg out/InRelease out/apm.asc --clobber
+
+          for name in $(gh release view stable --json assets --jq '.assets[].name'); do
+            [ -e "out/$name" ] || gh release delete-asset stable "$name" --yes
+          done

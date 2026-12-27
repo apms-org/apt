@@ -1,0 +1,14 @@
+Package: pm
+Version: {{version}}
+Architecture: {{arch}}
+Maintainer: Aarav Maloo <aaravmaloo06@gmail.com>
+Installed-Size: {{size}}
+Recommends: xclip, xdg-utils
+Suggests: zenity | kdialog
+Section: utils
+Priority: optional
+Homepage: https://github.com/apms-org/cli
+Description: Terminal password manager
+ The command-line app for APM, the Advanced Password Manager. It keeps logins,
+ one-time codes, passkeys and encrypted files in a vault on your computer, with
+ optional end-to-end encrypted sync.
