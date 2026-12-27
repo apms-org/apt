@@ -5,7 +5,7 @@ Installs [APM](https://apmwebsite.vercel.app), the Advanced Password Manager, on
 Add the repository once:
 
 ```sh
-sudo apt install curl
+sudo apt install -y curl
 sudo install -d /etc/apt/keyrings
 sudo curl -fsSL https://github.com/apms-org/apt/releases/download/stable/apm.asc -o /etc/apt/keyrings/apm.asc
 echo "deb [signed-by=/etc/apt/keyrings/apm.asc] https://github.com/apms-org/apt/releases/download/stable ./" | sudo tee /etc/apt/sources.list.d/apm.list
